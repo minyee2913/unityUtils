@@ -22,6 +22,24 @@ namespace minyee2913.Utils {
 
         public bool useForward;
         public List<TargetRange> ranges = new();
+        bool hasAimDirection;
+        Vector3 aimDirection = Vector3.right;
+
+        /// <summary>PC 마우스 조준 등 XZ 평면 임의 방향으로 공격 판정 범위(offset·박스 회전)를 정렬한다.</summary>
+        public void SetAimDirection(Vector3 xzDirection)
+        {
+            xzDirection.y = 0f;
+            if (xzDirection.sqrMagnitude < 0.0001f)
+                return;
+            aimDirection = xzDirection.normalized;
+            hasAimDirection = true;
+        }
+
+        public void ClearAimDirection()
+        {
+            hasAimDirection = false;
+        }
+
         public TargetRange GetRange(string name) {
             return ranges.Find((r) => r.Name == name);
         }
@@ -43,8 +61,20 @@ namespace minyee2913.Utils {
         public float FacingSign => origin != null && origin.localScale.x > 0 ? -1f : 1f;
 
         Vector3 GetWorldOffset(Vector3 rawOffset) {
+            if (hasAimDirection)
+            {
+                Vector3 side = new Vector3(-aimDirection.z, 0f, aimDirection.x);
+                return aimDirection * rawOffset.x + Vector3.up * rawOffset.y + side * rawOffset.z;
+            }
             Vector3 localOffset = new Vector3(rawOffset.x * -origin.localScale.x, rawOffset.y, rawOffset.z);
             return useForward ? transform.TransformDirection(localOffset) : localOffset;
+        }
+
+        Quaternion GetAimBoxRotation()
+        {
+            if (hasAimDirection)
+                return Quaternion.FromToRotation(Vector3.right, aimDirection);
+            return useForward ? transform.rotation : Quaternion.identity;
         }
 
         static bool IsPlayerLayerMask(LayerMask mask) =>
@@ -81,7 +111,10 @@ namespace minyee2913.Utils {
             return hp != null ? hp : t.GetComponentInParent<NetworkHealthObject>();
         }
 
-        public List<Transform> GetHitInRangeFreely(Vector3 center, TargetRange range, LayerMask mask) {
+        public List<Transform> GetHitInRangeFreely(Vector3 center, TargetRange range, LayerMask mask) =>
+            GetHitInRangeInternal(center, range, mask, useForward ? transform.rotation : Quaternion.identity);
+
+        List<Transform> GetHitInRangeInternal(Vector3 center, TargetRange range, LayerMask mask, Quaternion rotation) {
             List<Transform> targets = new();
 
             if ((mask.value & LayerMask.GetMask("area")) != 0)
@@ -94,8 +127,6 @@ namespace minyee2913.Utils {
                     return targets;
                 }
             }
-
-            Quaternion rotation = useForward ? transform.rotation : Quaternion.identity;
 
             Collider[] colliders = null;
 
@@ -125,7 +156,7 @@ namespace minyee2913.Utils {
         public List<Transform> GetHitInRange(TargetRange range, LayerMask mask) {
             Vector3 offset = GetWorldOffset(range.offset);
             Vector3 center = transform.position + offset;
-            return GetHitInRangeFreely(center, range, mask);
+            return GetHitInRangeInternal(center, range, mask, GetAimBoxRotation());
         }
 
         public Vector3 GetRangeWorldCenter(TargetRange range)
