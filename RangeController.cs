@@ -114,6 +114,12 @@ namespace minyee2913.Utils {
         public List<Transform> GetHitInRangeFreely(Vector3 center, TargetRange range, LayerMask mask) =>
             GetHitInRangeInternal(center, range, mask, useForward ? transform.rotation : Quaternion.identity);
 
+        public List<Transform> GetAimedHits(Vector3 originPosition, Vector3 aim, TargetRange range, LayerMask mask)
+        {
+            Quaternion rotation = Quaternion.FromToRotation(Vector3.right, aim);
+            return GetHitInRangeInternal(originPosition + rotation * range.offset, range, mask, rotation);
+        }
+
         List<Transform> GetHitInRangeInternal(Vector3 center, TargetRange range, LayerMask mask, Quaternion rotation) {
             List<Transform> targets = new();
 

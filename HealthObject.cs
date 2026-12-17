@@ -20,6 +20,17 @@ namespace minyee2913.Utils {
         public float Rate => MaxHealth > 0f ? Mathf.Clamp01(Health / MaxHealth) : 0f;
 
         public bool isDeath;
+        /// <summary>0 보다 크면 피해로 체력이 최대 체력의 이 비율 아래로 내려가지 않는다 (튜토리얼 동안 쓰러지지 않게)</summary>
+        public float guardRate;
+
+        /// <summary>guardRate 바닥에 맞춰 이번 피해를 줄인다 (모든 배율이 붙은 최종 피해에 쓴다)</summary>
+        public float GuardDamage(float damage)
+        {
+            if (guardRate <= 0f)
+                return damage;
+            float floor = Mathf.Max(1f, MaxHealth * guardRate);
+            return Mathf.Clamp(Health - floor, 0f, damage);
+        }
 
         public class OnDamageEv
         {
@@ -247,6 +258,7 @@ namespace minyee2913.Utils {
                     _ev.Invoke(final);
             }
 
+            final.Damage = GuardDamage(final.Damage);
             Health -= final.Damage;
 
             if (attacker != null && invokeEvents)

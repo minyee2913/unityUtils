@@ -73,6 +73,9 @@ namespace minyee2913.Utils {
 
             AudioSource source = obj.AddComponent<AudioSource>();
 			source.playOnAwake = false;
+			// 2D 트랙이라 도플러가 필요 없다. 웹 오디오는 2D 소스에도 도플러 피치를 걸어서
+			// 카메라 스냅·슬로모션(timeScale) 때 BGM·효과음 피치가 흔들렸다.
+			source.dopplerLevel = 0f;
 			source.outputAudioMixerGroup = outputCache[tracks.Count+1];
             tracks.Add(source);
         }
